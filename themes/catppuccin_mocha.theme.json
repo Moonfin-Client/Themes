@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "exportedByEditorVersion": "2026.05.28",
+  "id": "catppuccin_mocha",
+  "displayName": "Catppuccin Mocha",
+  "colors": {
+    "background": "#FF1E1E2E",
+    "onBackground": "#FFCDD6F4",
+    "surface": "#FF181825",
+    "onSurface": "#FFCDD6F4",
+    "surfaceVariant": "#FF313244",
+    "scrim": "#CC11111B",
+    "accent": "#FFCBA6F7",
+    "onAccent": "#FF1E1E2E",
+    "buttonNormal": "#FF313244",
+    "buttonFocused": "#FFCBA6F7",
+    "buttonDisabled": "#FF313244",
+    "buttonActive": "#FFF5C2E7",
+    "onButtonNormal": "#FFCDD6F4",
+    "onButtonFocused": "#FF1E1E2E",
+    "onButtonDisabled": "#FF6C7086",
+    "inputBackground": "#FF313244",
+    "inputFocused": "#FF45475A",
+    "inputBorder": "#FF585B70",
+    "inputBorderFocused": "#FFCBA6F7",
+    "rangeTrack": "#FF45475A",
+    "rangeProgress": "#FFCBA6F7",
+    "rangeThumb": "#FFF5C2E7",
+    "seekbarBuffered": "#807F849C",
+    "badgeBackground": "#FF89B4FA",
+    "onBadge": "#FF1E1E2E",
+    "badgeUnplayed": "#FFCBA6F7",
+    "badgeWatched": "#FFA6E3A1",
+    "recordingActive": "#FFF38BA8",
+    "recordingScheduled": "#FFFAB387",
+    "error": "#FFF38BA8"
+  },
+  "borders": {
+    "cardBorder": {
+      "color": "#006C7086",
+      "width": 1
+    },
+    "chipBorder": {
+      "color": "#556C7086",
+      "width": 1
+    },
+    "focusBorder": {
+      "color": "#FFCBA6F7",
+      "width": 3
+    },
+    "cardRadius": 10,
+    "chipRadius": 999,
+    "chipBackground": "#1F45475A",
+    "focusGlow": [
+      {
+        "color": "#74CBA6F7",
+        "blurRadius": 10,
+        "spreadRadius": 1,
+        "offsetX": 0,
+        "offsetY": 0
+      }
+    ]
+  },
+  "semantic": {
+    "statusAvailable": "#FFA6E3A1",
+    "statusRequested": "#FFCBA6F7",
+    "statusPending": "#FFF9E2AF",
+    "statusDownloading": "#FF89DCEB",
+    "statusError": "#FFF38BA8",
+    "mediaTypeBadgeMovie": "#FFF5C2E7",
+    "mediaTypeBadgeShow": "#FF89B4FA"
+  },
+  "book": {
+    "background": "#FF1E1E2E",
+    "accent": "#FFCBA6F7",
+    "mutedText": "#FFA6ADC8",
+    "primaryText": "#FFCDD6F4",
+    "sectionTitle": "#FFB4BEFE",
+    "divider": "#3F6C7086",
+    "placeholder": "#FF313244",
+    "shadow": "#5811111B",
+    "gradientTop": "#FF1E1E2E",
+    "gradientBottom": "#FF11111B",
+    "inactiveChip": "#586C7086",
+    "placeholderPalette": [
+      "#FFCBA6F7",
+      "#FFF5C2E7",
+      "#FF89B4FA",
+      "#FFA6E3A1",
+      "#FFFAB387",
+      "#FFF38BA8",
+      "#FFF9E2AF",
+      "#FF94E2D5",
+      "#FF74C7EC",
+      "#FFB4BEFE"
+    ]
+  },
+  "description": "Soothing pastel theme based on Catppuccin Mocha, with Mauve accents.",
+  "navColorCycle": [
+    "#FFCBA6F7",
+    "#FFF5C2E7",
+    "#FF89B4FA",
+    "#FFA6E3A1",
+    "#FFFAB387",
+    "#FFF9E2AF",
+    "#FF94E2D5",
+    "#FFB4BEFE"
+  ]
+}
