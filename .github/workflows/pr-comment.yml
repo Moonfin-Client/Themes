@@ -52,23 +52,54 @@ jobs:
               }
             };
 
+            // The artifact comes from the pull request's own code, so a fork can write
+            // anything into it. The pull request number and commit come from GitHub's
+            // event instead, and the artifact only picks which messages to show.
+            const run = context.payload.workflow_run;
+            const {owner, repo} = context.repo;
+            const sha = run.head_sha;
+            let prNumber = (run.pull_requests || [])
+              .find((p) => p.head.sha === sha && p.base.repo.id === run.repository.id)?.number;
+            // GitHub leaves pull_requests empty for runs from forks, so match the head commit.
+            if (!prNumber && run.head_repository?.owner?.login) {
+              const open = await github.paginate(github.rest.pulls.list, {
+                owner,
+                repo,
+                state: 'open',
+                head: `${run.head_repository.owner.login}:${run.head_branch}`,
+                per_page: 100,
+              });
+              prNumber = open.find((p) => p.head.sha === sha)?.number;
+            }
+            if (!prNumber) {
+              core.info(`No open pull request has head ${sha}, so there is nothing to comment on.`);
+              return;
+            }
+
             const outcomes = JSON.parse(read('outcomes.json'));
-            const prNumber = outcomes.pr_number;
-            const sha = outcomes.sha;
             const themes = outcomes.themes;
+            const fixtures = outcomes.fixtures;
             const index = outcomes.index;
 
-            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.payload.workflow_run.id}`;
+            // The logs can hold any text, so the fence has to be longer than every run of
+            // backticks inside them, or the text could close it and post its own markdown.
+            const fence = (text) => {
+              const runs = text.match(/`+/g) || [];
+              const ticks = '`'.repeat(Math.max(3, ...runs.map((r) => r.length + 1)));
+              return [ticks, text, ticks].join('\n');
+            };
+
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${run.id}`;
             const status = (r) => r === 'success' ? '✅ Passed' : '❌ Failed';
 
             const marker = '<!-- moonfin-theme-validation -->';
             const lines = [marker];
 
-            if (themes === 'success' && index === 'success') {
+            if (themes === 'success' && fixtures === 'success' && index === 'success') {
               lines.push(
                 '## ✅ Themes validated',
                 '',
-                'Every theme parses and `index.json` matches `themes/`.',
+                'Every theme parses, the fixtures pass, and the catalog files match `themes/`.',
               );
             } else {
               lines.push(
@@ -77,42 +108,53 @@ jobs:
                 '| Check | Status |',
                 '|---|---|',
                 `| **Theme files** | ${status(themes)} |`,
-                `| **index.json** | ${status(index)} |`,
+                `| **Fixtures** | ${status(fixtures)} |`,
+                `| **Catalog files** | ${status(index)} |`,
               );
 
               if (themes !== 'success') {
                 // One line per theme plus the errors under each failure, capped so a
                 // very long log can't push the comment past GitHub's size limit.
                 const log = (read('themes.log') || '').trim().slice(0, 8000);
-                lines.push('', '### Theme errors', '', '```', log, '```');
-              }
-
-              // The manifest is only written once it rebuilds, so its absence means the
-              // rebuild itself failed and the advice to regenerate would be misleading.
-              const expected = read('expected-index.json');
-              if (index !== 'success' && expected) {
                 lines.push(
                   '',
-                  '### index.json is out of date',
+                  '### Theme errors',
                   '',
-                  '`index.json` is generated from the files in `themes/`, so a change to a theme has to bring the regenerated manifest with it.',
+                  `Warnings fail new and changed themes. See [SCHEMA.md](${context.serverUrl}/${owner}/${repo}/blob/main/SCHEMA.md#warnings) for what each one checks.`,
                   '',
-                  'Run `node scripts/generate-index.mjs` from the repository root and commit the result. Without Node on hand, copy the block below over `index.json`.',
+                  fence(log),
+                );
+              }
+
+              if (fixtures !== 'success') {
+                const log = (read('fixtures.log') || '').trim().slice(0, 8000);
+                lines.push('', '### Fixture failures', '', fence(log));
+              }
+
+              // The drift list is only written once the files rebuild, so its absence means
+              // the rebuild itself failed and the advice to regenerate would be misleading.
+              const drift = read('index-drift.log');
+              if (index !== 'success' && drift) {
+                lines.push(
                   '',
-                  '<details><summary>Expected index.json</summary>',
+                  '### The catalog files are out of date',
                   '',
-                  '```json',
-                  expected.trim(),
-                  '```',
+                  '`index.json`, `index-v2.json` and the version 1 copies in `v1/` are generated from the files in `themes/`, so a change to a theme has to bring them with it.',
+                  '',
+                  'Run `node scripts/generate-index.mjs` from the repository root and commit everything it changes. Without Node on hand, leave it and a maintainer will run it before merging.',
+                  '',
+                  '<details><summary>Files that need regenerating</summary>',
+                  '',
+                  fence(drift.trimEnd().slice(0, 4000)),
                   '',
                   '</details>',
                 );
               } else if (index !== 'success') {
                 lines.push(
                   '',
-                  '### index.json could not be rebuilt',
+                  '### The catalog files could not be rebuilt',
                   '',
-                  'The manifest is generated from the files in `themes/`, so this check can only run once the theme errors above are fixed.',
+                  'They are generated from the files in `themes/`, so this check can only run once the theme errors above are fixed.',
                 );
               }
             }
@@ -122,7 +164,7 @@ jobs:
               '| Property | Value |',
               '|---|---|',
               `| **Commit** | \`${sha.substring(0, 7)}\` |`,
-              `| **Workflow run** | [Validate themes #${context.payload.workflow_run.run_number}](${runUrl}) |`,
+              `| **Workflow run** | [Validate themes #${run.run_number}](${runUrl}) |`,
             );
 
             const body = lines.join('\n');
@@ -131,24 +173,25 @@ jobs:
             // collects more than 30 comments, which would post a second comment instead
             // of updating the first.
             const comments = await github.paginate(github.rest.issues.listComments, {
-              owner: context.repo.owner,
-              repo: context.repo.repo,
+              owner,
+              repo,
               issue_number: prNumber,
               per_page: 100,
             });
 
-            const existing = comments.find(c => c.body?.includes(marker));
+            // Only this workflow's own comment, so a pasted marker can't make it edit someone else's.
+            const existing = comments.find(c => c.user?.login === 'github-actions[bot]' && c.body?.includes(marker));
             if (existing) {
               await github.rest.issues.updateComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
+                owner,
+                repo,
                 comment_id: existing.id,
                 body,
               });
             } else {
               await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
+                owner,
+                repo,
                 issue_number: prNumber,
                 body,
               });

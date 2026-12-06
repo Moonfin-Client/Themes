@@ -5,80 +5,80 @@
       "id": "arrakis",
       "displayName": "Arrakis",
       "description": "Desert dusk: deep indigo night, ember dunes and spice-amber accents.",
-      "file": "themes/arrakis.theme.json"
+      "file": "v1/arrakis.theme.json"
     },
     {
       "id": "bluesneyplus",
       "displayName": "BluesneyPlus",
-      "file": "themes/bluesneyplus.theme.json"
+      "file": "v1/bluesneyplus.theme.json"
     },
     {
       "id": "darkflix",
       "displayName": "darkflix",
       "description": "a netflix style theme",
-      "file": "themes/darkflix.theme.json"
+      "file": "v1/darkflix.theme.json"
     },
     {
       "id": "dracula",
       "displayName": "Dracula",
       "description": "Dracula theme for Moonfin",
-      "file": "themes/dracula.theme.json"
+      "file": "v1/dracula.theme.json"
     },
     {
       "id": "fall_here",
       "displayName": "Fall is here",
-      "file": "themes/fall_here.theme.json"
+      "file": "v1/fall_here.theme.json"
     },
     {
       "id": "greenlu",
       "displayName": "Greenlu",
-      "file": "themes/greenlu.theme.json"
+      "file": "v1/greenlu.theme.json"
     },
     {
       "id": "midnight",
       "displayName": "Midnight",
       "description": "Deep navy dark theme with cyan accents.",
-      "file": "themes/midnight.theme.json"
+      "file": "v1/midnight.theme.json"
     },
     {
       "id": "pinkmoon",
       "displayName": "Once in a pink moon",
       "description": "Default moonfin theme but for OLED screens with true black background and electric pink accents",
-      "file": "themes/pinkmoon.theme.json"
+      "file": "v1/pinkmoon.theme.json"
     },
     {
       "id": "puppy_brown",
       "displayName": "Puppy Brown",
       "description": "Puppy Bown",
-      "file": "themes/puppy_brown.theme.json"
+      "file": "v1/puppy_brown.theme.json"
     },
     {
       "id": "purplemax",
       "displayName": "Purple Max",
-      "file": "themes/purplemax.theme.json"
+      "file": "v1/purplemax.theme.json"
     },
     {
       "id": "purplier",
       "displayName": "Purplier",
       "description": "A purplier purple, for purpliurs.",
-      "file": "themes/purplier.theme.json"
+      "file": "v1/purplier.theme.json"
     },
     {
       "id": "red_velvet",
       "displayName": "Red Velvet Cake",
       "description": "Red Velvet Cake",
-      "file": "themes/red_velvet.theme.json"
+      "file": "v1/red_velvet.theme.json"
     },
     {
       "id": "redflix",
       "displayName": "Redflix",
-      "file": "themes/redflix.theme.json"
+      "file": "v1/redflix.theme.json"
     },
     {
       "id": "wildcard",
       "displayName": "Wildcard",
       "description": "The Jokers Are Mad Ha Ha Ha",
-      "file": "themes/wildcard.theme.json"
+      "file": "v1/wildcard.theme.json"
     }
   ]
 }

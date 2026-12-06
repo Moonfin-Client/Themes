@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 2,
+  "themes": [
+    {
+      "id": "arrakis",
+      "displayName": "Arrakis",
+      "description": "Desert dusk: deep indigo night, ember dunes and spice-amber accents.",
+      "file": "themes/arrakis.theme.json",
+      "swatch": {
+        "background": "#FF150B10",
+        "surface": "#FF140E22",
+        "accent": "#FFF0A050",
+        "focus": "#FFF0A050"
+      },
+      "features": [
+        "flags"
+      ]
+    },
+    {
+      "id": "bluesneyplus",
+      "displayName": "BluesneyPlus",
+      "file": "themes/bluesneyplus.theme.json",
+      "swatch": {
+        "background": "#FF004C58",
+        "surface": "#FF004C58",
+        "accent": "#FF99C1F1",
+        "focus": "#FFFFFFFF"
+      },
+      "features": []
+    },
+    {
+      "id": "darkflix",
+      "displayName": "darkflix",
+      "description": "a netflix style theme",
+      "file": "themes/darkflix.theme.json",
+      "swatch": {
+        "background": "#FF000000",
+        "surface": "#FF000000",
+        "accent": "#FFA40000",
+        "focus": "#FFA40000"
+      },
+      "features": []
+    },
+    {
+      "id": "dracula",
+      "displayName": "Dracula",
+      "description": "Dracula theme for Moonfin",
+      "file": "themes/dracula.theme.json",
+      "swatch": {
+        "background": "#FF282A36",
+        "surface": "#FF21222C",
+        "accent": "#FFBD93F9",
+        "focus": "#FFBD93F9"
+      },
+      "features": []
+    },
+    {
+      "id": "fall_here",
+      "displayName": "Fall is here",
+      "file": "themes/fall_here.theme.json",
+      "swatch": {
+        "background": "#FF0C1313",
+        "surface": "#FF182020",
+        "accent": "#FFCE09BD",
+        "focus": "#FFEA7439"
+      },
+      "features": []
+    },
+    {
+      "id": "greenlu",
+      "displayName": "Greenlu",
+      "file": "themes/greenlu.theme.json",
+      "swatch": {
+        "background": "#FF163241",
+        "surface": "#FF163241",
+        "accent": "#FF1CE783",
+        "focus": "#FF1CE783"
+      },
+      "features": []
+    },
+    {
+      "id": "midnight",
+      "displayName": "Midnight",
+      "description": "Deep navy dark theme with cyan accents.",
+      "file": "themes/midnight.theme.json",
+      "swatch": {
+        "background": "#FF0B1020",
+        "surface": "#FF131A2E",
+        "accent": "#FF4F9DFF",
+        "focus": "#FF4F9DFF"
+      },
+      "features": []
+    },
+    {
+      "id": "pinkmoon",
+      "displayName": "Once in a pink moon",
+      "description": "Default moonfin theme but for OLED screens with true black background and electric pink accents",
+      "file": "themes/pinkmoon.theme.json",
+      "swatch": {
+        "background": "#FF000000",
+        "surface": "#FF1A1A1A",
+        "accent": "#FFFE69A9",
+        "focus": "#FFFE69A9"
+      },
+      "features": []
+    },
+    {
+      "id": "puppy_brown",
+      "displayName": "Puppy Brown",
+      "description": "Puppy Bown",
+      "file": "themes/puppy_brown.theme.json",
+      "swatch": {
+        "background": "#FF14100D",
+        "surface": "#FF241C16",
+        "accent": "#FFD48826",
+        "focus": "#FFFFD166"
+      },
+      "features": []
+    },
+    {
+      "id": "purplemax",
+      "displayName": "Purple Max",
+      "file": "themes/purplemax.theme.json",
+      "swatch": {
+        "background": "#FF101010",
+        "surface": "#FF000000",
+        "accent": "#FF732FB8",
+        "focus": "#FF732FB8"
+      },
+      "features": []
+    },
+    {
+      "id": "purplier",
+      "displayName": "Purplier",
+      "description": "A purplier purple, for purpliurs.",
+      "file": "themes/purplier.theme.json",
+      "swatch": {
+        "background": "#FF0A0A29",
+        "surface": "#FF160C38",
+        "accent": "#D79D8AFF",
+        "focus": "#9A8439AC"
+      },
+      "features": []
+    },
+    {
+      "id": "red_velvet",
+      "displayName": "Red Velvet Cake",
+      "description": "Red Velvet Cake",
+      "file": "themes/red_velvet.theme.json",
+      "swatch": {
+        "background": "#FF140C0F",
+        "surface": "#FF24141A",
+        "accent": "#FFFF2442",
+        "focus": "#FFFFFFFF"
+      },
+      "features": []
+    },
+    {
+      "id": "redflix",
+      "displayName": "Redflix",
+      "file": "themes/redflix.theme.json",
+      "swatch": {
+        "background": "#FF101010",
+        "surface": "#FF000000",
+        "accent": "#FFC01C28",
+        "focus": "#FFE01B24"
+      },
+      "features": []
+    },
+    {
+      "id": "wildcard",
+      "displayName": "Wildcard",
+      "description": "The Jokers Are Mad Ha Ha Ha",
+      "file": "themes/wildcard.theme.json",
+      "swatch": {
+        "background": "#FF0F1A19",
+        "surface": "#FF182A21",
+        "accent": "#FFEE2FEB",
+        "focus": "#FFEE2FEB"
+      },
+      "features": [
+        "flags"
+      ]
+    }
+  ]
+}

@@ -26,8 +26,9 @@ List the key changes included in this PR.
 
 ## Checklist
 - [ ] The file is named `<id>.theme.json` and the `id` inside it matches
-- [ ] `index.json` was regenerated with `node scripts/generate-index.mjs`
-- [ ] `node scripts/validate-themes.mjs` passes locally
+- [ ] `index.json`, `index-v2.json` and `v1/` were regenerated with `node scripts/generate-index.mjs` (or I don't have Node and a maintainer will run it)
+- [ ] `node scripts/validate-themes.mjs` passes locally with no warnings for my theme
+- [ ] For tooling changes, `node scripts/test-fixtures.mjs` passes and `SCHEMA.md` still matches
 - [ ] The theme was previewed in a Moonfin client
 
 ## Screenshots
