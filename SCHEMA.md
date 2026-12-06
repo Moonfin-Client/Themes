@@ -99,7 +99,7 @@ Any other value gets a warning. Clients fall back to their default font for a na
 | `topNavbarStyle` | `classic`, `tabline`, `atlas` |
 | `sidebarStyle` | `classic`, `reel`, `mosaic` |
 | `bottomNavbarStyle` | `dock`, `split`, `strip` |
-| `detailScreenStyle` | `classic`, `modern`, `spotlight`, `nouveau`, `minimalist`, `stage`, `premiere`, `quickLook`, `frost` |
+| `detailScreenStyle` | `classic`, `modern`, `spotlight`, `nouveau`, `minimalist`, `stage`, `premiere`, `quickLook`, `frost`, `marquee` |
 | `homeRowsStyle` | `v1`, `v2`, `carousel` |
 | `libraryStyle` | `classic`, `modern`, `docked` |
 | `musicLibraryStyle` | `classic`, `quickAccess`, `immersive` |
@@ -112,6 +112,8 @@ Any other value gets a warning. Clients fall back to their default font for a na
 | `browsingBlur` | integer 0 to 25, as a number or a string |
 | `detailExpandedTabs` | `true`, `false` |
 | `posterSize` | `small`, `medium`, `large`, `extraLarge` |
+
+`homeRowsStyle` sets the type for All rows. A row the user gave a type of its own keeps it.
 
 Themes set looks only. A layout never hides sections or other content.
 
