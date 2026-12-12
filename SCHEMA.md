@@ -27,6 +27,7 @@ Every other version 2 key stays in the copy. 3.1 parsers ignore keys they don't 
 
 - `^[a-z0-9_-]{2,40}$`, lowercase only.
 - Reserved for built-in themes: `moonfin`, `neon_pulse`, `glass`, `8bit_hero`. Validators refuse them and clients never register an uploaded or catalog theme under them.
+- The built-in themes themselves are JSON files in `builtin/`, one per reserved id, named `<id>.theme.json`. They follow this format like any other theme, and only they may use a reserved id. Moonfin-Core embeds a pinned copy, refreshed by `scripts/sync-builtins.sh`.
 - A server must check a route id against the pattern before using it in any file path, and answer 404 when it doesn't match.
 
 ## Colors
@@ -55,12 +56,13 @@ Everything from version 1 is unchanged:
 | `card.focusScale` | number, 1.0 to 1.15 | the app's default | How much a focused card grows. It applies only while the user's "card focus expansion" setting is on. With that setting off, cards don't grow at all. |
 | `card.focusEffect` | `ring` or `glow` | `ring` | `ring` draws the focus border, and card types that already glowed before 3.2 (such as library grids and music cards) keep their glow. `glow` draws `borders.focusGlow` around every focused card. |
 | `layout` | object | none | Layout picks. See Layout. |
+| `screens` | object | none | Layout trees that lay out whole screens. See Screens. |
 
 These version 1 fields gain clearer meaning in version 2:
 - **`textGlow`** draws glow shadows on display text, such as titles and headings. On its own it no longer switches fonts or title colors.
 - **`isPixel`** keeps square corners and pixel bevels. The 0.6 text scale belongs to the EightBitHero font and applies wherever that font is used, whatever the flag says.
 - **`isGlass`** keeps the glass look. Roku draws it as a sheen: a tint, a hairline and a top highlight, with no blur.
-- **`colors.scrim`** is the color, with its alpha, of every scrim drawn over artwork, including detail backdrops. Apps no longer hardcode black there.
+- **`colors.scrim`** is the color of every scrim drawn over artwork, including detail backdrops. Apps no longer hardcode black there. Most scrims set their own strength, so only the color counts for them. On details the strength follows the user's Details Background Blur.
 - **`colors.buttonActive`** fills selected tabs, chips and toggles. Their labels use `onAccent` when it has at least 3:1 contrast on `buttonActive`. Otherwise they use black or white, whichever contrasts more. There's no `onButtonActive` field. Built-in themes keep their current label colors.
 
 ### Fonts
@@ -119,6 +121,158 @@ Themes set looks only. A layout never hides sections or other content.
 
 A layout applies only when a user picks the theme in the app. The app asks first, and Yes keeps a local, unsynced copy of the values it replaces, so "Restore my previous layout" can put them back. Sync, startup and server theme refreshes never apply a layout.
 
+## Screens
+
+A theme can lay out a whole screen as a tree. The tree is built from a small fixed set of containers, and its leaves are blocks the app draws and owns.
+
+```json
+"screens": {
+  "details": {
+    "global": { "type": "column", "children": [{ "block": "poster", "align": "center" }, "title", "info", "actions", "overview"] },
+    "tv": {
+      "type": "column", "gap": "large",
+      "children": [
+        { "type": "row", "gap": "large", "children": [
+          { "type": "column", "flex": 1, "children": ["poster", "actions"] },
+          { "type": "column", "flex": 3, "gap": "small", "children": ["title", "info", "overview", "tracks", "facts", "episodes"] }
+        ] },
+        { "type": "rail", "itemWidth": 0.5, "children": ["cast", "similar"] }
+      ]
+    }
+  }
+}
+```
+
+- **Screens and scopes:** each key under `screens` is a screen. Under it, `global`, `tv`, `mobile` and `desktop` each hold one tree. A device uses the tree for its own form factor, or `global` when there's none. Trees don't merge.
+- **Nodes:** a block is its id as a string, or `{ "block": "<id>" }` when it needs options. A container is `{ "type": "<container>", "children": [...] }`.
+- **Options on any node:** `flex`, a whole number 1 to 12, is its share of a row's width (default 1). `align` places it in the space its parent gives it. An overlay uses both directions, and every other container only the horizontal one. The values are `topStart`, `top`, `topEnd`, `start`, `center`, `end`, `bottomStart`, `bottom` and `bottomEnd`.
+- **Options on a container:** `gap` is the space between its children, one of `none`, `small`, `medium` (default) or `large`. An overlay also keeps its layers that far in from its edges. `surface` is `none` (default) or `card`, which draws the theme's card behind the container: its surface color over a blur, or its glass on a glass theme, with the card border. In the media bar the card takes the user's Media Bar Overlay Color and Opacity.
+- **Options on a block:** some blocks take options of their own, listed with each screen's blocks. An option on a block that doesn't have it, or a value the block doesn't list, is refused.
+
+| Container | Lays out its children | Arrow keys between them | Own options |
+|---|---|---|---|
+| `column` | top to bottom, full width | Up and Down | none |
+| `row` | side by side, sharing the width by `flex` | Left and Right | none |
+| `grid` | in lines of `columns` cells | all four | `columns`, 2 to 6, default 2 |
+| `rail` | side by side in a line that scrolls | Left and Right | `itemWidth`, 0.15 to 1, each item's share of the rail's width, default 0.4 |
+| `overlay` | in layers over each other | none | `height`, 0.2 to 1, its minimum height as a share of the screen's, optional |
+
+Containers are only decoration and never take focus. Focus moves between blocks by the tree:
+
+- An arrow moves to the nearest sibling that way along the container's direction.
+- At a container's edge, focus climbs to the nearest container that has a sibling that way. At the top of the tree it goes to the app's nav when the nav lies that way, and otherwise stays put.
+- Coming back into a container lands on the child focus was last in. The first time, it lands on the child nearest to where focus came from.
+- A block with nothing to focus right now, such as a missing cast, is skipped, and so is a container with nothing to focus inside it.
+- Left and Right swap in right to left languages.
+- The app picks where focus starts, such as Play on details. A tree never does.
+
+Since every container is a line, a grid or a single layer, every block a tree places can be reached.
+
+### Details blocks
+
+| Block | What it is | Takes focus |
+|---|---|---|
+| `backdrop` | The title's backdrop. In an overlay it fills the overlay, elsewhere it's a 16:9 picture. Left out, it's drawn behind the whole page. Takes `scrim`. | no |
+| `poster` | The poster, or an episode's still. | no |
+| `title` | The logo, or the name when there's no logo. | no |
+| `info` | The details line (year, runtime and the like), the ratings and the tagline. | no |
+| `overview` | The overview. On a TV it opens up when it's long. | when it's long |
+| `actions` | Play and the other buttons. Required. | yes |
+| `tracks` | The audio, subtitle and version pickers. | yes |
+| `facts` | The people and studios behind the title. | yes |
+| `episodes` | A show's seasons and episodes, or the other episodes of an episode. | yes |
+| `collection` | A collection's own titles. | yes |
+| `cast` | The cast. | yes |
+| `extras` | Extras. | yes |
+| `chapters` | The title's chapters, where it has them. | yes |
+| `collections` | The collections the title belongs to. | yes |
+| `similar` | More like this. | yes |
+| `reviews` | Reviews, where the app shows them. | yes |
+| `seerrFacts` | Seerr's facts: status, release dates, budget, revenue and languages. The request buttons are part of `actions`. | yes |
+| `seerrTags` | Seerr's genre and keyword chips. | yes |
+| `streaming` | Where the title streams. | yes |
+| `seerrCollection` | The collection Seerr says the title belongs to. | yes |
+| `seerrRows` | Seerr's recommendations and similar titles. | yes |
+
+A theme never hides content. The app adds every block a tree leaves out, apart from `backdrop` and `poster`, at the end of the top column. The user's own section switches still hide sections as before.
+
+The details tree lays out movies, shows, seasons, episodes, collections and music videos, from the library or from Seerr. A Seerr collection opens as a collection, with its titles in `collection` and a request button in `actions`. People use the `person` screen. Anything else, such as an album, an artist or a playlist, opens in the user's own details style.
+
+`scrim` on a `backdrop` block sets how it darkens the art: `flat` (the default on details), `bottom` (darkest at the bottom, clear at the top), `start` (darkest on the start side, the left in left to right languages) or `none`. On details it's drawn in `colors.scrim`, as strong as the user's Details Background Blur makes it.
+
+### Person blocks
+
+`screens.person` lays out a person's page, for someone in the library or from Seerr. Without a person tree, people open in the user's own details style.
+
+| Block | What it is | Takes focus |
+|---|---|---|
+| `backdrop` | A backdrop for the page. Takes `scrim`, as on details. | no |
+| `poster` | Their photo. | no |
+| `title` | Their name. | no |
+| `info` | Birth and death dates, age and birthplace. | no |
+| `overview` | The biography. On a TV it opens up when it's long. | when it's long |
+| `actions` | Favorite, for someone in the library. | yes |
+| `filmography` | Their titles in the library, a row for each kind. | yes |
+| `appearances` | The titles Seerr lists them acting in. | yes |
+| `crew` | The titles Seerr lists them working on behind the camera. | yes |
+
+No block is required. As on details, the app adds every block a tree leaves out, apart from `backdrop` and `poster`, at the end of the top column, and a block with nothing to show is skipped.
+
+### Media bar blocks
+
+`screens.mediaBar` lays out one slide of Home's media bar. The bar is a fixed box that doesn't scroll, so its tree starts with an `overlay` instead of a column. That overlay's `height` is the bar's height as a share of the screen. Without one, the bar is as tall as the Moonfin style makes it. With Peek Home Rows on, the first row's top half lies over the bottom of the bar, whatever its height, and the blocks keep above it.
+
+```json
+"mediaBar": {
+  "tv": {
+    "type": "overlay", "height": 0.8, "gap": "large",
+    "children": [
+      { "block": "backdrop", "scrim": "start" },
+      { "type": "column", "align": "start", "gap": "small", "children": ["logo", "info", "overview", "buttons"] },
+      { "block": "dots", "style": "bars", "align": "bottomStart" },
+      { "block": "arrows", "style": "pair", "align": "bottomEnd" }
+    ]
+  }
+}
+```
+
+| Block | What it is | Options |
+|---|---|---|
+| `backdrop` | The slide's art, and its trailer. Right under the top overlay it covers the whole bar, in a nested overlay it fills that overlay, and anywhere else it's a 16:9 picture. Left out, it covers the whole bar behind the tree. A trailer only plays while the art covers the whole bar. | `scrim`, default `none` |
+| `logo` | The logo, or the title when there's none. Required. | |
+| `release` | The new release label, such as a new season. | |
+| `info` | Year, age rating, runtime and genres. | |
+| `ratings` | Community, critic and extra ratings, as the user's media bar ratings settings pick them. | |
+| `overview` | The plot, 2 lines on phones and 3 elsewhere. | |
+| `buttons` | Info, Play and Favorite in the theme's button colors. A title from outside the library only gets Info. | |
+| `dots` | One mark per slide. | `style`: `dots` (default) or `bars` |
+| `arrows` | Previous and next, for a mouse. | `style`: `edges` (default), one at each side of the space they get, or `pair`, side by side where the tree puts them |
+
+- Only `logo` is required, and nothing a tree leaves out comes back, apart from `arrows`. Left out, they sit at the bar's edges on a TV or a computer, since a mouse has no other way to turn a slide. Phones and tablets swipe and never show them.
+- The bar is one focus stop on a TV. Without `buttons`, Left and Right turn the slides, OK opens the title and a long press of OK plays it. With `buttons`, Left and Right move across them first and then on to the next or the previous slide. Up and Down leave the bar as they always have.
+- While a trailer plays, every block but the backdrop and the arrows fades out, and so does any `card` surface.
+- The backdrop's scrim is drawn in the user's Media Bar Overlay Color, at their Media Bar Overlay Opacity.
+- The app keeps the bar's content clear of its sidebar, its toolbars and a peeking row, and keeps the slide timing, swipes and transitions its own.
+- The bar doesn't grow to fit its tree. A column too tall for its room shrinks to fit, and anything else that runs past the bottom is cut off, so a short bar, or one with Peek Home Rows on, takes fewer blocks. A nested overlay is as tall as its tallest child, as everywhere, so one that holds the backdrop beside a column needs its own `height`.
+- While the user takes the theme's layout, a tree draws in place of whatever Media Bar Style they picked, unless it's Off.
+
+### Rules
+
+Validators refuse a tree, and apps ignore it and keep the screen's normal style, when:
+
+- the top node isn't the one the screen starts with (`column` on details and person, `overlay` in the media bar)
+- a block isn't one the screen has, or it's placed more than once
+- a screen's required block is missing (`actions` on details, `logo` in the media bar, none on person)
+- a container has no children or more than 24, or a node has both `block` and `type`
+- the tree is nested deeper than 6 levels or has more than 64 nodes
+- a rail is inside another rail
+- an overlay holds more than one child that can take focus
+- an option has the wrong type or is out of range, or belongs to another container or block
+
+Unknown screens and scopes pass, so a newer app can add them. A block id an app doesn't know makes that app ignore the tree, so a new block needs a newer app.
+
+Like `layout`, a theme's trees apply only after the user picks the theme and says yes. The app keeps that answer on the device and never syncs it, since only apps that read trees know what it means. "Restore my previous layout" turns it off again. The details and media bar settings both offer a switch for it while the theme has a tree for that screen, and the one switch covers every screen.
+
 ## Synced theme choice
 
 - **A built-in pick writes both fields:** `visualTheme` in camelCase (`moonfin`, `neonPulse`, `glass`, `eightbitHero`), and `customThemeId` set to the snake reserved id (`moonfin`, `neon_pulse`, `glass`, `8bit_hero`). Every 3.1 app reads one of the two correctly.
@@ -138,7 +292,7 @@ Warnings never make a server refuse an upload. Servers return them next to a suc
 - **Light background.** Relative luminance of `background` above 0.5: "Light backgrounds aren't supported yet. Parts of the apps would draw white text on them."
 - **Fonts.** `fontFamily` or `bodyFontFamily` outside the font list.
 
-Errors stay errors: wrong types, bad colors, out-of-range numbers, unknown values for known layout keys, reserved or malformed ids, script tags, and oversized files.
+Errors stay errors: wrong types, bad colors, out-of-range numbers, unknown values for known layout keys, trees that break a rule in Screens, reserved or malformed ids, script tags, and oversized files.
 
 ## Catalog
 
@@ -153,6 +307,7 @@ The generator (`scripts/generate-index.mjs`) writes three things:
 - `pixel`
 - `flags` (accentTitles, edgeGlow, outlinePanels or textGlow)
 - `layout`
+- `screens`
 - `geometry` (card or navSurface)
 - `fonts` (fontFamily or bodyFontFamily)
 
@@ -161,3 +316,5 @@ The generator (`scripts/generate-index.mjs`) writes three things:
 ## Fixtures
 
 `fixtures/good/*.theme.json` must pass every validator and load in every client. `fixtures/bad/<name>.theme.json` must fail, and `fixtures/bad/<name>.expect.json` (`{ "field": "colors.accent" }`) names the field the error is about. `fixtures/warn/*.theme.json` must pass with at least one warning. Each repo keeps a pinned copy of `fixtures/`, refreshed by `scripts/sync-fixtures.sh` in the Themes repo.
+
+`fixtures/good/fixture_<id>.theme.json` for each reserved id is `builtin/<id>.theme.json` with the id `fixture_<id>`, and `scripts/test-fixtures.mjs` checks the two stay equal.

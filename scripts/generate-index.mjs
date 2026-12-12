@@ -23,6 +23,7 @@ function features(t) {
   if (t.isPixel === true) out.push('pixel');
   if (t.accentTitles === true || t.edgeGlow === true || t.outlinePanels === true || t.textGlow?.length > 0) out.push('flags');
   if (t.layout) out.push('layout');
+  if (t.screens) out.push('screens');
   if (t.card || t.navSurface) out.push('geometry');
   if (t.fontFamily || t.bodyFontFamily) out.push('fonts');
   return out;

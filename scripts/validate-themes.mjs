@@ -1,18 +1,19 @@
 #!/usr/bin/env node
-// Checks themes against SCHEMA.md. Run it bare to check themes/, or import the
-// functions below, as test-fixtures.mjs does.
+// Checks themes against SCHEMA.md. Run it bare to check themes/ and builtin/, or import
+// the functions below, as test-fixtures.mjs does.
 import {createHash} from 'node:crypto';
 import {readdirSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const THEMES_DIR = 'themes';
+const BUILTIN_DIR = 'builtin';
 const GRANDFATHER_FILE = 'scripts/warning-grandfather.json';
 const MAX_FILE_BYTES = 256 * 1024;
 
 const ID_RE = /^[a-z0-9_-]{2,40}$/;
 const HEX_RE = /^#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/;
-const RESERVED_IDS = ['moonfin', 'neon_pulse', 'glass', '8bit_hero'];
+export const RESERVED_IDS = ['moonfin', 'neon_pulse', 'glass', '8bit_hero'];
 const FONTS = ['Roboto', 'ArchivoNarrow', 'NeonPulseDisplay', 'NeonPulseBody', 'EightBitHero'];
 
 const REQUIRED_COLOR_KEYS = [
@@ -159,16 +160,126 @@ function layout(l, e) {
     }
   }
 }
+
+// The blocks a theme can place on each screen, from the apps' catalogs. An app drops a
+// tree with a block it doesn't know, so a new block needs a newer app.
+const SCREEN_BLOCKS = {
+  details: {
+    ids: ['backdrop', 'poster', 'title', 'info', 'overview', 'actions', 'tracks', 'facts', 'episodes', 'collection', 'cast', 'extras', 'chapters', 'collections', 'similar', 'reviews', 'seerrFacts', 'seerrTags', 'streaming', 'seerrCollection', 'seerrRows'],
+    focusable: ['overview', 'actions', 'tracks', 'facts', 'episodes', 'collection', 'cast', 'extras', 'chapters', 'collections', 'similar', 'reviews', 'seerrFacts', 'seerrTags', 'streaming', 'seerrCollection', 'seerrRows'],
+    required: ['actions'],
+    root: 'column',
+    options: { backdrop: { scrim: ['flat', 'bottom', 'start', 'none'] } },
+  },
+  person: {
+    ids: ['backdrop', 'poster', 'title', 'info', 'overview', 'actions', 'filmography', 'appearances', 'crew'],
+    focusable: ['overview', 'actions', 'filmography', 'appearances', 'crew'],
+    required: [],
+    root: 'column',
+    options: { backdrop: { scrim: ['flat', 'bottom', 'start', 'none'] } },
+  },
+  mediaBar: {
+    ids: ['backdrop', 'logo', 'release', 'info', 'ratings', 'overview', 'buttons', 'dots', 'arrows'],
+    focusable: [],
+    required: ['logo'],
+    root: 'overlay',
+    options: {
+      backdrop: { scrim: ['flat', 'bottom', 'start', 'none'] },
+      dots: { style: ['dots', 'bars'] },
+      arrows: { style: ['edges', 'pair'] },
+    },
+  },
+};
+const CONTAINERS = ['column', 'row', 'grid', 'rail', 'overlay'];
+const GAPS = ['none', 'small', 'medium', 'large'];
+const ALIGNS = ['topStart', 'top', 'topEnd', 'start', 'center', 'end', 'bottomStart', 'bottom', 'bottomEnd'];
+const CONTAINER_ONLY = [['columns', 'grid'], ['itemWidth', 'rail'], ['height', 'overlay']];
+const SURFACES = ['none', 'card'];
+const TREE_MAX_DEPTH = 6;
+const TREE_MAX_CHILDREN = 24;
+const TREE_MAX_NODES = 64;
+
+// Mirrors parseScreenLayout() in Moonfin's lib/ui/layout_tree/screen_layout.dart.
+function treeErrors(tree, blocks, where) {
+  const e = [];
+  const seen = new Set();
+  let nodes = 0;
+  const whole = (n, k, min, max, at) => {
+    if (k in n && !(Number.isInteger(n[k]) && n[k] >= min && n[k] <= max)) e.push(`${at}.${k} must be a whole number from ${min} to ${max}`);
+  };
+  const share = (n, k, min, max, at) => {
+    if (k in n && !(isNum(n[k]) && n[k] >= min && n[k] <= max)) e.push(`${at}.${k} must be a number from ${min} to ${max}`);
+  };
+  const hasFocusable = (n) => (n.block ? blocks.focusable.includes(n.block) : n.children.some(hasFocusable));
+  const {options} = blocks;
+  const optionKeys = [...new Set(Object.values(options).flatMap(Object.keys))];
+  const read = (raw, at, depth, inRail) => {
+    if (++nodes > TREE_MAX_NODES) {
+      if (nodes === TREE_MAX_NODES + 1) e.push(`${where} has more than ${TREE_MAX_NODES} nodes`);
+      return null;
+    }
+    if (depth > TREE_MAX_DEPTH) { e.push(`${at} is nested deeper than ${TREE_MAX_DEPTH} levels`); return null; }
+    const n = typeof raw === 'string' ? { block: raw } : raw;
+    if (!isObj(n)) { e.push(`${at} must be a block id or an object`); return null; }
+    whole(n, 'flex', 1, 12, at);
+    if ('align' in n && !ALIGNS.includes(n.align)) e.push(`${at}.align must be one of ${ALIGNS.join(', ')}`);
+    if ('block' in n) {
+      if ('type' in n) { e.push(`${at} has both a block and a type`); return null; }
+      if (typeof n.block !== 'string' || !blocks.ids.includes(n.block)) { e.push(`${at}.block "${n.block}" is not a block this screen has`); return null; }
+      if (seen.has(n.block)) { e.push(`${at}.block "${n.block}" is placed more than once`); return null; }
+      seen.add(n.block);
+      const own = options[n.block] || {};
+      for (const k of optionKeys) {
+        if (!(k in n)) continue;
+        if (!own[k]) e.push(`${at}.${k} only applies to ${Object.keys(options).filter((id) => k in options[id]).join(', ')}`);
+        else if (!own[k].includes(n[k])) e.push(`${at}.${k} must be one of ${own[k].join(', ')}`);
+      }
+      return { block: n.block };
+    }
+    if (!CONTAINERS.includes(n.type)) { e.push(`${at}.type must be one of ${CONTAINERS.join(', ')}`); return null; }
+    if (n.type === 'rail' && inRail) { e.push(`${at} is a rail inside a rail`); return null; }
+    for (const [k, owner] of CONTAINER_ONLY) if (k in n && n.type !== owner) e.push(`${at}.${k} only applies to a ${owner}`);
+    if ('gap' in n && !GAPS.includes(n.gap)) e.push(`${at}.gap must be one of ${GAPS.join(', ')}`);
+    if (n.type === 'grid') whole(n, 'columns', 2, 6, at);
+    if (n.type === 'rail') share(n, 'itemWidth', 0.15, 1, at);
+    if (n.type === 'overlay') share(n, 'height', 0.2, 1, at);
+    if ('surface' in n && !SURFACES.includes(n.surface)) e.push(`${at}.surface must be one of ${SURFACES.join(', ')}`);
+    if (!Array.isArray(n.children) || !n.children.length) { e.push(`${at}.children must be a list with at least one node`); return null; }
+    if (n.children.length > TREE_MAX_CHILDREN) { e.push(`${at}.children has more than ${TREE_MAX_CHILDREN} nodes`); return null; }
+    const children = n.children
+      .map((c, i) => read(c, `${at}.children[${i}]`, depth + 1, inRail || n.type === 'rail'))
+      .filter(Boolean);
+    if (n.type === 'overlay' && children.filter(hasFocusable).length > 1) e.push(`${at} holds more than one part that takes focus`);
+    return { type: n.type, children };
+  };
+  const root = read(tree, where, 1, false);
+  if (root && root.block) e.push(`${where} must be a ${blocks.root}`);
+  else if (root && root.type !== blocks.root) e.push(`${where}.type must be ${blocks.root} at the top of a tree`);
+  for (const id of blocks.required) if (!seen.has(id)) e.push(`${where} has no "${id}" block`);
+  return e;
+}
+
+function screens(s, e) {
+  // Unknown screens and scopes pass, like layout's.
+  for (const [screen, blocks] of Object.entries(SCREEN_BLOCKS)) {
+    const trees = optObj(s, screen, `screens.${screen}`, e);
+    if (!trees) continue;
+    for (const scope of LAYOUT_SCOPES) {
+      if (scope in trees) e.push(...treeErrors(trees[scope], blocks, `screens.${screen}.${scope}`));
+    }
+  }
+}
 const hasScript = (s) => /<\/?script/i.test(s);
 
-function validate(t, e) {
+function validate(t, e, builtIn) {
   if (!isObj(t)) { e.push('theme must be a JSON object'); return; }
 
   if ('schemaVersion' in t && t.schemaVersion !== 1 && t.schemaVersion !== 2) e.push('schemaVersion must be 1 or 2');
 
   const id = reqStr(t, 'id', 'id', e);
   if (id && !ID_RE.test(id)) e.push('id must match ^[a-z0-9_-]{2,40}$');
-  else if (RESERVED_IDS.includes(id)) e.push(`id "${id}" is reserved for a built-in theme`);
+  else if (builtIn && !RESERVED_IDS.includes(id)) e.push(`id "${id}" isn't one of the built-in ids`);
+  else if (!builtIn && RESERVED_IDS.includes(id)) e.push(`id "${id}" is reserved for a built-in theme`);
 
   const displayName = reqStr(t, 'displayName', 'displayName', e);
   if (hasScript(displayName)) e.push('displayName cannot contain script tags');
@@ -191,6 +302,8 @@ function validate(t, e) {
   }
   const l = optObj(t, 'layout', 'layout', e);
   if (l) layout(l, e);
+  const sc = optObj(t, 'screens', 'screens', e);
+  if (sc) screens(sc, e);
 
   const colors = reqObj(t, 'colors', 'colors', e);
   if (colors) {
@@ -294,7 +407,8 @@ function checkWarnings(t) {
 }
 
 // Everything that can be said about one file's bytes, without the catalog rules.
-export function validateThemeBytes(bytes) {
+// Built-in themes use the reserved ids and are exempt from warnings.
+export function validateThemeBytes(bytes, {builtIn = false} = {}) {
   if (bytes.length > MAX_FILE_BYTES) {
     return {theme: null, errors: [`size: the file is ${bytes.length} bytes, over the 256 KiB limit`], warnings: []};
   }
@@ -305,8 +419,8 @@ export function validateThemeBytes(bytes) {
     return {theme: null, errors: [`invalid JSON: ${err.message}`], warnings: []};
   }
   const errors = [];
-  validate(theme, errors);
-  return {theme, errors, warnings: errors.length ? [] : checkWarnings(theme)};
+  validate(theme, errors, builtIn);
+  return {theme, errors, warnings: errors.length || builtIn ? [] : checkWarnings(theme)};
 }
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -353,11 +467,32 @@ function main() {
     }
   }
 
+  const builtIns = new Set();
+  for (const file of readdirSync(BUILTIN_DIR).filter((f) => f.toLowerCase().endsWith('.json')).sort()) {
+    const path = join(BUILTIN_DIR, file);
+    const {theme, errors} = validateThemeBytes(readFileSync(path), {builtIn: true});
+    if (isObj(theme) && RESERVED_IDS.includes(theme.id)) {
+      if (file !== `${theme.id}.theme.json`) errors.push(`file must be named "${theme.id}.theme.json" to match its id`);
+      builtIns.add(theme.id);
+    }
+    if (errors.length) {
+      failed = true;
+      console.error(`FAIL ${path}:`);
+      for (const err of errors) console.error(`    - ${err}`);
+    } else {
+      console.log(`OK ${path}`);
+    }
+  }
+  for (const id of RESERVED_IDS.filter((r) => !builtIns.has(r))) {
+    failed = true;
+    console.error(`FAIL ${BUILTIN_DIR}/: no file for the built-in theme "${id}"`);
+  }
+
   if (failed) {
     console.error('\nTheme validation failed. Warnings fail new and changed themes, see SCHEMA.md > Warnings.');
     process.exit(1);
   }
-  console.log(`\nAll ${files.length} theme(s) valid.`);
+  console.log(`\nAll ${files.length} theme(s) and ${builtIns.size} built-in theme(s) valid.`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();

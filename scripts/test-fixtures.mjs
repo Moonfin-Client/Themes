@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import {existsSync, readdirSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {composite, contrastRatio, parseColor, relativeLuminance, validateThemeBytes} from './validate-themes.mjs';
+import {RESERVED_IDS, composite, contrastRatio, parseColor, relativeLuminance, validateThemeBytes} from './validate-themes.mjs';
 import {toV1} from './generate-index.mjs';
 
 const FIXTURES = 'fixtures';
@@ -49,6 +49,17 @@ for (const file of themes('warn')) {
   const {errors, warnings} = check('warn', file);
   if (errors.length) fail(`warn/${file}`, 'expected no errors', errors);
   else if (!warnings.length) fail(`warn/${file}`, 'expected at least one warning');
+}
+
+// The fixture_ copies of the built-in themes are what the apps' parsers test against, so
+// they must stay equal to builtin/ apart from the id.
+for (const id of RESERVED_IDS) {
+  const builtIn = readFileSync(join('builtin', `${id}.theme.json`), 'utf8');
+  const fixture = readFileSync(join(FIXTURES, 'good', `fixture_${id}.theme.json`), 'utf8');
+  if (builtIn.replace(`"id": "${id}"`, `"id": "fixture_${id}"`) !== fixture) {
+    fail(`good/fixture_${id}.theme.json`, `expected builtin/${id}.theme.json with the id fixture_${id}`);
+  }
+  if (!validateThemeBytes(Buffer.from(builtIn)).errors.length) fail(`builtin/${id}.theme.json`, 'a reserved id must fail outside builtin/');
 }
 
 if (failures.length) {
