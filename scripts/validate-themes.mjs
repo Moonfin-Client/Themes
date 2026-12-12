@@ -52,6 +52,7 @@ const LAYOUT_VALUES = {
   bookLibraryStyle: ['classic', 'readingRoom', 'bookstore'],
   calendarStyle: ['agenda', 'countdown'],
   mediaBarMode: ['moonfin', 'makd', 'bookshelf', 'gallery', 'banner', 'aya', 'off'],
+  mediaBarRowPeek: [true, false],
   homeBackdropStyle: ['off', 'fullScreen', 'corner', 'top'],
   detailsBackdropEnabled: [true, false],
   detailsScreenBlur: BLUR,
@@ -161,6 +162,9 @@ function layout(l, e) {
   }
 }
 
+const ALIGNS = ['topStart', 'top', 'topEnd', 'start', 'center', 'end', 'bottomStart', 'bottom', 'bottomEnd'];
+const SCRIMS = ['flat', 'bottom', 'start', 'none'];
+
 // The blocks a theme can place on each screen, from the apps' catalogs. An app drops a
 // tree with a block it doesn't know, so a new block needs a newer app.
 const SCREEN_BLOCKS = {
@@ -169,14 +173,14 @@ const SCREEN_BLOCKS = {
     focusable: ['overview', 'actions', 'tracks', 'facts', 'episodes', 'collection', 'cast', 'extras', 'chapters', 'collections', 'similar', 'reviews', 'seerrFacts', 'seerrTags', 'streaming', 'seerrCollection', 'seerrRows'],
     required: ['actions'],
     root: 'column',
-    options: { backdrop: { scrim: ['flat', 'bottom', 'start', 'none'] } },
+    options: { backdrop: { scrim: SCRIMS, position: ALIGNS } },
   },
   person: {
     ids: ['backdrop', 'poster', 'title', 'info', 'overview', 'actions', 'filmography', 'appearances', 'crew'],
     focusable: ['overview', 'actions', 'filmography', 'appearances', 'crew'],
     required: [],
     root: 'column',
-    options: { backdrop: { scrim: ['flat', 'bottom', 'start', 'none'] } },
+    options: { backdrop: { scrim: SCRIMS, position: ALIGNS } },
   },
   mediaBar: {
     ids: ['backdrop', 'logo', 'release', 'info', 'ratings', 'overview', 'buttons', 'dots', 'arrows'],
@@ -184,7 +188,7 @@ const SCREEN_BLOCKS = {
     required: ['logo'],
     root: 'overlay',
     options: {
-      backdrop: { scrim: ['flat', 'bottom', 'start', 'none'] },
+      backdrop: { scrim: SCRIMS, image: ['backdrop', 'thumb', 'banner'], position: ALIGNS },
       dots: { style: ['dots', 'bars'] },
       arrows: { style: ['edges', 'pair'] },
     },
@@ -192,7 +196,6 @@ const SCREEN_BLOCKS = {
 };
 const CONTAINERS = ['column', 'row', 'grid', 'rail', 'overlay'];
 const GAPS = ['none', 'small', 'medium', 'large'];
-const ALIGNS = ['topStart', 'top', 'topEnd', 'start', 'center', 'end', 'bottomStart', 'bottom', 'bottomEnd'];
 const CONTAINER_ONLY = [['columns', 'grid'], ['itemWidth', 'rail'], ['height', 'overlay']];
 const SURFACES = ['none', 'card'];
 const TREE_MAX_DEPTH = 6;

@@ -54,7 +54,7 @@ Everything from version 1 is unchanged:
 | `bodyFontFamily` | font | none | Font for body text. Without it, body text uses `fontFamily`, or the app's default font when that is missing too. |
 | `navSurface` | `solid`, `translucent`, `transparent`, `glass` | `solid` | How the top bar, sidebar and bottom bar are filled. `solid` uses the user's navbar color or `surface`. `translucent` uses the same color at about 70% alpha. `transparent` has no fill on top bars, back buttons and the Atlas bar. Sidebars, drawers and the phone bottom bar keep their own backing so they stay readable. `glass` draws a glass pane, which blurs where the platform can. A version 1 theme with `transparentNavbarSurface: true` reads as `transparent`. |
 | `card.focusScale` | number, 1.0 to 1.15 | the app's default | How much a focused card grows. It applies only while the user's "card focus expansion" setting is on. With that setting off, cards don't grow at all. |
-| `card.focusEffect` | `ring` or `glow` | `ring` | `ring` draws the focus border, and card types that already glowed before 3.2 (such as library grids and music cards) keep their glow. `glow` draws `borders.focusGlow` around every focused card. |
+| `card.focusEffect` | `ring` or `glow` | `ring` | `ring` draws only the focus border around a focused card. `glow` also draws `borders.focusGlow` around it. Either one applies to every card in the app. |
 | `layout` | object | none | Layout picks. See Layout. |
 | `screens` | object | none | Layout trees that lay out whole screens. See Screens. |
 
@@ -108,6 +108,7 @@ Any other value gets a warning. Clients fall back to their default font for a na
 | `bookLibraryStyle` | `classic`, `readingRoom`, `bookstore` |
 | `calendarStyle` | `agenda`, `countdown` |
 | `mediaBarMode` | `moonfin`, `makd`, `bookshelf`, `gallery`, `banner`, `aya`, `off` |
+| `mediaBarRowPeek` | `true`, `false` |
 | `homeBackdropStyle` | `off`, `fullScreen`, `corner`, `top` |
 | `detailsBackdropEnabled` | `true`, `false` |
 | `detailsScreenBlur` | integer 0 to 25, as a number or a string |
@@ -172,7 +173,7 @@ Since every container is a line, a grid or a single layer, every block a tree pl
 
 | Block | What it is | Takes focus |
 |---|---|---|
-| `backdrop` | The title's backdrop. In an overlay it fills the overlay, elsewhere it's a 16:9 picture. Left out, it's drawn behind the whole page. Takes `scrim`. | no |
+| `backdrop` | The title's backdrop. In an overlay it fills the overlay, elsewhere it's a 16:9 picture. Left out, it's drawn behind the whole page. Takes `scrim` and `position`. | no |
 | `poster` | The poster, or an episode's still. | no |
 | `title` | The logo, or the name when there's no logo. | no |
 | `info` | The details line (year, runtime and the like), the ratings and the tagline. | no |
@@ -200,13 +201,15 @@ The details tree lays out movies, shows, seasons, episodes, collections and musi
 
 `scrim` on a `backdrop` block sets how it darkens the art: `flat` (the default on details), `bottom` (darkest at the bottom, clear at the top), `start` (darkest on the start side, the left in left to right languages) or `none`. On details it's drawn in `colors.scrim`, as strong as the user's Details Background Blur makes it.
 
+`position` on a `backdrop` block picks which part of the art stays in view when it's cropped to fill its space. It takes the `align` values, and the default is `center`. `top` keeps the top of the art, for example, and `end` keeps its end side.
+
 ### Person blocks
 
 `screens.person` lays out a person's page, for someone in the library or from Seerr. Without a person tree, people open in the user's own details style.
 
 | Block | What it is | Takes focus |
 |---|---|---|
-| `backdrop` | A backdrop for the page. Takes `scrim`, as on details. | no |
+| `backdrop` | A backdrop for the page. Takes `scrim` and `position`, as on details. | no |
 | `poster` | Their photo. | no |
 | `title` | Their name. | no |
 | `info` | Birth and death dates, age and birthplace. | no |
@@ -238,7 +241,7 @@ No block is required. As on details, the app adds every block a tree leaves out,
 
 | Block | What it is | Options |
 |---|---|---|
-| `backdrop` | The slide's art, and its trailer. Right under the top overlay it covers the whole bar, in a nested overlay it fills that overlay, and anywhere else it's a 16:9 picture. Left out, it covers the whole bar behind the tree. A trailer only plays while the art covers the whole bar. | `scrim`, default `none` |
+| `backdrop` | The slide's art, and its trailer. Right under the top overlay it covers the whole bar, in a nested overlay it fills that overlay, and anywhere else it's a 16:9 picture. Left out, it covers the whole bar behind the tree. A trailer only plays while the art covers the whole bar. | `scrim`, default `none`. `image` and `position`. |
 | `logo` | The logo, or the title when there's none. Required. | |
 | `release` | The new release label, such as a new season. | |
 | `info` | Year, age rating, runtime and genres. | |
@@ -252,6 +255,8 @@ No block is required. As on details, the app adds every block a tree leaves out,
 - The bar is one focus stop on a TV. Without `buttons`, Left and Right turn the slides, OK opens the title and a long press of OK plays it. With `buttons`, Left and Right move across them first and then on to the next or the previous slide. Up and Down leave the bar as they always have.
 - While a trailer plays, every block but the backdrop and the arrows fades out, and so does any `card` surface.
 - The backdrop's scrim is drawn in the user's Media Bar Overlay Color, at their Media Bar Overlay Opacity.
+- `image` on the backdrop picks the art: `backdrop` (the default), `thumb`, the title's landscape thumbnail, or `banner`, the wide banner art, which suits a short bar. A slide that lacks the art it asks for uses its backdrop, or its thumb without one, and the bar leaves out a title that has neither. Titles from outside the library have no thumb or banner, so they keep their backdrop.
+- `position` on the backdrop works as on details.
 - The app keeps the bar's content clear of its sidebar, its toolbars and a peeking row, and keeps the slide timing, swipes and transitions its own.
 - The bar doesn't grow to fit its tree. A column too tall for its room shrinks to fit, and anything else that runs past the bottom is cut off, so a short bar, or one with Peek Home Rows on, takes fewer blocks. A nested overlay is as tall as its tallest child, as everywhere, so one that holds the backdrop beside a column needs its own `height`.
 - While the user takes the theme's layout, a tree draws in place of whatever Media Bar Style they picked, unless it's Off.
