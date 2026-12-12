@@ -187,6 +187,7 @@ const SCREEN_BLOCKS = {
     focusable: [],
     required: ['logo'],
     root: 'overlay',
+    looks: ['moonfin', 'makd', 'aya', 'banner'],
     options: {
       backdrop: { scrim: SCRIMS, image: ['backdrop', 'thumb', 'banner'], position: ALIGNS },
       dots: { style: ['dots', 'bars'] },
@@ -226,6 +227,10 @@ function treeErrors(tree, blocks, where) {
     if (!isObj(n)) { e.push(`${at} must be a block id or an object`); return null; }
     whole(n, 'flex', 1, 12, at);
     if ('align' in n && !ALIGNS.includes(n.align)) e.push(`${at}.align must be one of ${ALIGNS.join(', ')}`);
+    if ('look' in n) {
+      if (depth !== 1 || !blocks.looks) e.push(`${at}.look only applies to the top box of a media bar tree`);
+      else if (!blocks.looks.includes(n.look)) e.push(`${at}.look must be one of ${blocks.looks.join(', ')}`);
+    }
     if ('block' in n) {
       if ('type' in n) { e.push(`${at} has both a block and a type`); return null; }
       if (typeof n.block !== 'string' || !blocks.ids.includes(n.block)) { e.push(`${at}.block "${n.block}" is not a block this screen has`); return null; }

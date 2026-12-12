@@ -261,6 +261,32 @@ No block is required. As on details, the app adds every block a tree leaves out,
 - The bar doesn't grow to fit its tree. A column too tall for its room shrinks to fit, and anything else that runs past the bottom is cut off, so a short bar, or one with Peek Home Rows on, takes fewer blocks. A nested overlay is as tall as its tallest child, as everywhere, so one that holds the backdrop beside a column needs its own `height`.
 - While the user takes the theme's layout, a tree draws in place of whatever Media Bar Style they picked, unless it's Off.
 
+#### Looks
+
+`look` on the media bar's top overlay draws the tree the way one of the app's own bars draws: `moonfin`, `makd`, `aya` or `banner`. A tree without it draws as described above.
+
+```json
+"mediaBar": {
+  "global": {
+    "type": "overlay", "look": "makd",
+    "children": [
+      "backdrop",
+      { "type": "column", "align": "bottomStart", "children": ["logo", "release", "info", "overview", "buttons"] },
+      { "block": "dots", "align": "bottomEnd" },
+      "arrows"
+    ]
+  }
+}
+```
+
+- Each block draws with that bar's own parts, and the space between neighbors is that bar's, so `gap` and the card's padding don't apply inside a look bar. A block the bar doesn't have, such as `buttons` under `aya`, draws as it does without a look.
+- The look places each layer of the top overlay where its bar puts that part. Under `moonfin`, a column at `topStart` lands where Moonfin's logo sits, a `card` column at `bottom` is Moonfin's info box and `dots` at `bottom` are its pill. A layer somewhere the bar puts nothing keeps that bar's margins.
+- `backdrop` draws the way its bar draws the art: Moonfin's fade at the bottom, MakD's slow zoom and wash, Aya's art inside its frame, and Banner's banner whole over a blurred copy, with the shade under its text.
+- `aya` and `banner` draw their frame around the whole bar, with its focus ring, and Aya's frame grows a little on focus when the user's card focus expansion is on.
+- Under `banner` the logo is left out while the slide shows its banner, which carries the title. Under `makd`, `info` adds the genres on a line of their own, and leads with the scores unless the tree places `ratings` itself.
+- Home treats a look bar like its own bar: how tall it is, whether the first row peeks into it, and whether trailers play. `height` on the top overlay still sets the bar's height.
+- The theme editor's Start from list writes each of the four bars as a tree with its look, which a theme can then change.
+
 ### Rules
 
 Validators refuse a tree, and apps ignore it and keep the screen's normal style, when:
@@ -273,6 +299,7 @@ Validators refuse a tree, and apps ignore it and keep the screen's normal style,
 - a rail is inside another rail
 - an overlay holds more than one child that can take focus
 - an option has the wrong type or is out of range, or belongs to another container or block
+- `look` is anywhere but the media bar's top overlay, or isn't `moonfin`, `makd`, `aya` or `banner`
 
 Unknown screens and scopes pass, so a newer app can add them. A block id an app doesn't know makes that app ignore the tree, so a new block needs a newer app.
 
