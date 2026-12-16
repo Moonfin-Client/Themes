@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Copies builtin/ into each app's pinned copy. Pass one target folder to refresh only that one.
-# Moonfin-Core embeds its copy through a generator, so run it there afterwards:
+# Moonfin-Core and Smart-TV embed their copies through a generator, so run it there afterwards:
 #   (cd packages/design && dart run tool/generate_builtin_themes.dart)
+#   node scripts/builtinThemes.mjs
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -13,7 +14,7 @@ if [ $# -gt 1 ]; then
 elif [ $# -eq 1 ]; then
   targets=("$1")
 else
-  targets=("$parent/Moonfin-Core/packages/design/builtin_themes")
+  targets=("$parent/Moonfin-Core/packages/design/builtin_themes" "$parent/Smart-TV/src/theme/builtin")
 fi
 
 for target in "${targets[@]}"; do

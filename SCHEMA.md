@@ -20,6 +20,7 @@ Servers and the catalog give 3.1 apps a version 1 copy of each version 2 theme:
 Every other version 2 key stays in the copy. 3.1 parsers ignore keys they don't know.
 
 - **Servers:** `GET /Moonfin/Themes` and `GET /Moonfin/Themes/{id}` return version 1 copies unless the request has `?schemaVersion=2`. With it, they return the stored file unchanged. The admin endpoints always return the stored file.
+- **Admin:** `GET /Moonfin/Admin/Themes/{id}` returns one uploaded theme's stored file unchanged, whatever its id or version. The admin page's Download button saves it.
 - **Catalog:** `index.json` lists version 1 copies under `v1/`, and `index-v2.json` lists the real files under `themes/` (see Catalog).
 - **3.2 clients** always ask for version 2, through `?schemaVersion=2` and `index-v2.json`.
 
@@ -63,6 +64,7 @@ These version 1 fields gain clearer meaning in version 2:
 - **`isPixel`** keeps square corners and pixel bevels. The 0.6 text scale belongs to the EightBitHero font and applies wherever that font is used, whatever the flag says.
 - **`isGlass`** keeps the glass look. Roku draws it as a sheen: a tint, a hairline and a top highlight, with no blur.
 - **`colors.scrim`** is the color of every scrim drawn over artwork, including detail backdrops. Apps no longer hardcode black there. Most scrims set their own strength, so only the color counts for them. On details the strength follows the user's Details Background Blur.
+- **`colors.card`** is the fill behind media cards, the posters and thumbnails in rows and grids. Without it, cards use `surface`. It isn't the fill of panels, dialogs or menus, which use `surface`.
 - **`colors.buttonActive`** fills selected tabs, chips and toggles. Their labels use `onAccent` when it has at least 3:1 contrast on `buttonActive`. Otherwise they use black or white, whichever contrasts more. There's no `onButtonActive` field. Built-in themes keep their current label colors.
 
 ### Fonts
@@ -78,6 +80,8 @@ These version 1 fields gain clearer meaning in version 2:
 | `EightBitHero` | Press Start 2P, drawn at 0.6 scale |
 
 Any other value gets a warning. Clients fall back to their default font for a name they don't have.
+
+Titles and headings use `fontFamily`, and body text uses `bodyFontFamily`. The 0.6 scale applies only to text drawn in `EightBitHero`. With `fontFamily: EightBitHero` and `bodyFontFamily: Roboto`, titles are pixel text at 0.6 scale and body text is Roboto at full size. With the two the other way around, only body text is scaled.
 
 ## Layout
 
@@ -118,7 +122,7 @@ Any other value gets a warning. Clients fall back to their default font for a na
 
 `homeRowsStyle` sets the type for All rows. A row the user gave a type of its own keeps it.
 
-Themes set looks only. A layout never hides sections or other content.
+Themes set looks only. A layout never hides sections or other content. The one exception is `mediaBarMode: off`, which turns Home's media bar off, the same as the user's own Off choice.
 
 A layout applies only when a user picks the theme in the app. The app asks first, and Yes keeps a local, unsynced copy of the values it replaces, so "Restore my previous layout" can put them back. Sync, startup and server theme refreshes never apply a layout.
 
@@ -197,7 +201,7 @@ Since every container is a line, a grid or a single layer, every block a tree pl
 
 A theme never hides content. The app adds every block a tree leaves out, apart from `backdrop` and `poster`, at the end of the top column. The user's own section switches still hide sections as before.
 
-The details tree lays out movies, shows, seasons, episodes, collections and music videos, from the library or from Seerr. A Seerr collection opens as a collection, with its titles in `collection` and a request button in `actions`. People use the `person` screen. Anything else, such as an album, an artist or a playlist, opens in the user's own details style.
+The details tree lays out movies, shows, seasons, episodes, collections, music videos and other videos (`Video`), from the library or from Seerr. It also lays out an item whose type isn't known yet, such as a page opened by id before the item loads, so the page doesn't change style once it arrives. A Seerr collection opens as a collection, with its titles in `collection` and a request button in `actions`. People use the `person` screen. Anything else, such as an album, an artist or a playlist, opens in the user's own details style.
 
 `scrim` on a `backdrop` block sets how it darkens the art: `flat` (the default on details), `bottom` (darkest at the bottom, clear at the top), `start` (darkest on the start side, the left in left to right languages) or `none`. On details it's drawn in `colors.scrim`, as strong as the user's Details Background Blur makes it.
 
@@ -209,12 +213,12 @@ The details tree lays out movies, shows, seasons, episodes, collections and musi
 
 | Block | What it is | Takes focus |
 |---|---|---|
-| `backdrop` | A backdrop for the page. Takes `scrim` and `position`, as on details. | no |
+| `backdrop` | A backdrop for the page: the person's own, or one picked from their titles' backdrops when they have none. Takes `scrim` and `position`, as on details. | no |
 | `poster` | Their photo. | no |
 | `title` | Their name. | no |
 | `info` | Birth and death dates, age and birthplace. | no |
 | `overview` | The biography. On a TV it opens up when it's long. | when it's long |
-| `actions` | Favorite, for someone in the library. | yes |
+| `actions` | Favorite, Display and their links. Someone who's only in Seerr gets the row without Favorite. | yes |
 | `filmography` | Their titles in the library, a row for each kind. | yes |
 | `appearances` | The titles Seerr lists them acting in. | yes |
 | `crew` | The titles Seerr lists them working on behind the camera. | yes |
@@ -304,7 +308,12 @@ Validators refuse a tree, and apps ignore it and keep the screen's normal style,
 
 Unknown screens and scopes pass, so a newer app can add them. A block id an app doesn't know makes that app ignore the tree, so a new block needs a newer app.
 
-Like `layout`, a theme's trees apply only after the user picks the theme and says yes. The app keeps that answer on the device and never syncs it, since only apps that read trees know what it means. "Restore my previous layout" turns it off again. The details and media bar settings both offer a switch for it while the theme has a tree for that screen, and the one switch covers every screen.
+Like `layout`, a theme's trees apply only after the user picks the theme and says yes. The app keeps that answer on the device in two switches and never syncs them, since only apps that read trees know what they mean:
+
+- **Screens** covers the details and person trees. The details settings offer it while the theme has either one.
+- **Media bar** covers the media bar tree. The media bar settings offer it while the theme has one.
+
+Yes turns on the switch for each kind of tree the theme has. "Restore my previous layout" puts both switches back the way they were before the theme's layout applied.
 
 ## Synced theme choice
 
