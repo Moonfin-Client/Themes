@@ -29,6 +29,20 @@
       "features": []
     },
     {
+      "id": "catppuccin_mocha",
+      "displayName": "Catppuccin Mocha",
+      "description": "Soothing pastel theme based on Catppuccin Mocha, with Mauve accents.",
+      "author": "mario-soller",
+      "file": "themes/catppuccin_mocha.theme.json",
+      "swatch": {
+        "background": "#FF1E1E2E",
+        "surface": "#FF181825",
+        "accent": "#FFCBA6F7",
+        "focus": "#FFCBA6F7"
+      },
+      "features": []
+    },
+    {
       "id": "darkflix",
       "displayName": "darkflix",
       "description": "a netflix style theme",

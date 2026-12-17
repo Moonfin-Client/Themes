@@ -16,7 +16,7 @@
       "id": "catppuccin_mocha",
       "displayName": "Catppuccin Mocha",
       "description": "Soothing pastel theme based on Catppuccin Mocha, with Mauve accents.",
-      "file": "themes/catppuccin_mocha.theme.json"
+      "file": "v1/catppuccin_mocha.theme.json"
     },
     {
       "id": "darkflix",

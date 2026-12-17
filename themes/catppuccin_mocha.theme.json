@@ -1,6 +1,6 @@
 {
-  "schemaVersion": 1,
-  "exportedByEditorVersion": "2026.05.28",
+  "schemaVersion": 2,
+  "exportedByEditorVersion": "2026.11.30",
   "id": "catppuccin_mocha",
   "displayName": "Catppuccin Mocha",
   "colors": {
@@ -105,5 +105,6 @@
     "#FFF9E2AF",
     "#FF94E2D5",
     "#FFB4BEFE"
-  ]
+  ],
+  "author": "mario-soller"
 }
